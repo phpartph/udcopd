@@ -1,0 +1,1215 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ระบบแดชบอร์ดอัตรากำเริบ COPD 40+ จ.อุดรธานี</title>
+    
+    <!-- Tailwind CSS for modern responsive layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js for statistics visualizer -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- FontAwesome for outstanding modern icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- html2pdf.js for exporting entire page as PDF document -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <!-- SheetJS (XLSX) library for client-side Excel processing -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <!-- Google Fonts - Sarabun for premium Thai typography -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbars for professional dashboard feeling */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Red alert pulsating effect for high risk districts */
+        @keyframes pulse-red {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { transform: scale(1.02); box-shadow: 0 0 10px 4px rgba(239, 68, 68, 0.2); }
+        }
+        .danger-alert {
+            animation: pulse-red 2s infinite ease-in-out;
+        }
+        /* Glowing green dot styling for developer panel */
+        @keyframes glow-green {
+            0%, 100% { background-color: #10b981; box-shadow: 0 0 4px #10b981; }
+            50% { background-color: #34d399; box-shadow: 0 0 12px #34d399; }
+        }
+        .dev-indicator {
+            animation: glow-green 1.8s infinite ease-in-out;
+        }
+
+        /* Print styles optimization to force everything into a single page */
+        @media print, .pdf-single-page {
+            max-height: 1050px !important;
+            height: 1050px !important;
+            overflow: hidden !important;
+            padding: 8px !important;
+            background-color: #ffffff !important;
+        }
+        .pdf-single-page .space-y-6 > * {
+            margin-top: 6px !important;
+            margin-bottom: 6px !important;
+        }
+        .pdf-single-page .grid {
+            gap: 10px !important;
+        }
+        .pdf-single-page table {
+            font-size: 10px !important;
+        }
+        .pdf-single-page th, .pdf-single-page td {
+            padding: 4px 10px !important;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col lg:flex-row overflow-x-hidden">
+
+    <!-- SIDEBAR (LEFT MENU) -->
+    <aside class="w-full lg:w-80 bg-slate-900 text-white flex flex-col flex-shrink-0 z-20 shadow-xl border-b lg:border-b-0 lg:border-r border-slate-800">
+        <!-- Logo Header -->
+        <div class="p-4 lg:p-6 border-b border-slate-800 flex items-center justify-between bg-slate-950">
+            <div class="flex items-center space-x-3">
+                <div class="w-10 h-10 rounded-xl bg-teal-500 flex items-center justify-center text-white text-xl shadow-lg shadow-teal-500/20">
+                    <i class="fa-solid fa-lungs"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-base leading-tight text-teal-400">COPD Dashboard v3.6</h1>
+                    <p class="text-[10px] text-slate-400">ข้อมูลอัตรากำเริบผู้ป่วย 40+</p>
+                </div>
+            </div>
+            <!-- Mobile Toggle Menu Button -->
+            <button onclick="toggleMobileSidebar()" class="lg:hidden text-slate-300 hover:text-white p-2 rounded-lg bg-slate-800 hover:bg-slate-700 transition-colors">
+                <i id="mobile-toggle-icon" class="fa-solid fa-bars text-lg"></i>
+            </button>
+        </div>
+
+        <!-- Scrollable Menu Content (Collapsible on Mobile) -->
+        <div id="sidebar-menu-content" class="hidden lg:block flex-1 overflow-y-auto p-5 lg:p-6 space-y-6">
+            <!-- Filter Section -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-filter mr-1 text-teal-400"></i> ตัวกรองข้อมูลอำเภอ
+                </label>
+                <div class="relative">
+                    <select id="districtFilter" onchange="filterData(); closeMobileSidebarOnSelect();" class="w-full bg-slate-800 text-white border border-slate-700 rounded-lg py-2.5 px-4 pr-10 appearance-none focus:outline-none focus:ring-2 focus:ring-teal-500 focus:border-transparent transition-all">
+                        <option value="all">-- อำเภอทั้งหมด --</option>
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-slate-400">
+                        <i class="fa-solid fa-chevron-down"></i>
+                    </div>
+                </div>
+                <button onclick="resetFilter()" class="w-full mt-2 text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 py-2 rounded-lg transition-colors flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-rotate-left"></i>
+                    <span>ล้างตัวกรอง</span>
+                </button>
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- Excel Import Section -->
+            <div>
+                <label class="block text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">
+                    <i class="fa-solid fa-file-excel mr-1 text-emerald-400"></i> นำเข้าไฟล์ Excel
+                </label>
+                <div class="space-y-4">
+                    <div>
+                        <span class="text-xs text-slate-400 mb-1.5 block">อัปโหลดไฟล์รายงาน (.xlsx, .xls)</span>
+                        <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-700 rounded-lg cursor-pointer bg-slate-800 hover:bg-slate-800/80 transition-all border-emerald-500/30 hover:border-emerald-500/60">
+                            <div class="flex flex-col items-center justify-center py-2 text-center px-2">
+                                <i class="fa-solid fa-file-invoice text-emerald-400 text-xl mb-1"></i>
+                                <p class="text-[10px] text-slate-300 font-medium">คลิกเลือกไฟล์ Excel</p>
+                                <p class="text-[8px] text-slate-500 mt-0.5">รองรับไฟล์ที่มีหัวตารางยืดหยุ่น</p>
+                            </div>
+                            <input type="file" id="excelFileInput" accept=".xlsx, .xls" class="hidden">
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <hr class="border-slate-800">
+
+            <!-- Footer info in Sidebar -->
+            <div class="text-[11px] text-slate-500 leading-relaxed">
+                <p class="font-semibold text-slate-400 mb-1">เกณฑ์ประเมินความเสี่ยง:</p>
+                <div class="flex items-center space-x-2 mb-1">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>
+                    <span>ต่ำกว่า 110: ปกติ / เฝ้าระวังต่ำ</span>
+                </div>
+                <div class="flex items-center space-x-2">
+                    <span class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+                    <span class="text-rose-400 font-semibold">110 ขึ้นไป: ระดับวิกฤต (แจ้งเตือนสีแดง)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- STYLISH DEVELOPER PANEL WITH GLOWING DOT -->
+        <div class="p-4 border-t border-slate-800 bg-slate-950 text-xs text-slate-400 hidden lg:block" id="dev-footer-desktop">
+            <div class="flex items-start space-x-3">
+                <span class="flex h-2.5 w-2.5 translate-y-1 rounded-full bg-emerald-500 dev-indicator"></span>
+                <div class="flex-1 min-w-0">
+                    <p class="font-bold text-slate-300 tracking-wide">V.1 - อัปเดต 1 ก.ค. 69</p>
+                    <p class="text-slate-500 text-[11px] mt-0.5 leading-relaxed">พัฒนาโดย <span class="font-semibold text-teal-400">นางสาววสนันทน์ สุวรรณปัญจศีล</span></p>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- MAIN APP CONTENT -->
+    <main class="flex-1 flex flex-col min-w-0" id="dashboard-container">
+        <!-- TOP HEADER -->
+        <header class="bg-white border-b border-slate-200 px-4 lg:px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 z-10 shadow-sm">
+            <div>
+                <nav class="text-[10px] sm:text-xs font-semibold text-slate-500 uppercase tracking-wider mb-1">
+                    ระบบสารสนเทศควบคุมโรคไม่ติดต่อ <span class="mx-1">/</span> สสจ.อุดรธานี
+                </nav>
+                <h2 class="text-base sm:text-lg font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-teal-600"></i>
+                    รายงานอัตรากำเริบผู้ป่วย COPD อายุ 40 ปีขึ้นไป จังหวัดอุดรธานี
+                </h2>
+            </div>
+            
+            <!-- Quick Actions -->
+            <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+                <!-- Cloud Share Button -->
+                <button id="shareButton" class="flex-1 sm:flex-initial bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold py-2.5 px-4 rounded-lg shadow-lg shadow-teal-500/20 transition-all flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-share-nodes"></i>
+                    <span>แชร์แดชบอร์ดนี้</span>
+                </button>
+                <!-- PDF Download Button -->
+                <button id="pdfButton" class="flex-1 sm:flex-initial bg-rose-500 hover:bg-rose-600 text-white text-xs font-bold py-2.5 px-4 rounded-lg shadow-lg shadow-rose-500/20 transition-all flex items-center justify-center space-x-1">
+                    <i class="fa-solid fa-file-pdf"></i>
+                    <span>ดาวน์โหลด PDF ทั้งหน้า</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- DASHBOARD CONTAINER -->
+        <div id="pdf-content" class="flex-1 p-4 lg:p-6 space-y-6 overflow-y-auto max-w-7xl mx-auto w-full bg-slate-50">
+            
+            <!-- Shared Data Info Banner -->
+            <div id="shared-banner" class="hidden bg-emerald-50 border border-emerald-200 p-3.5 rounded-2xl flex items-center justify-between shadow-sm">
+                <div class="flex items-center space-x-2 text-xs text-emerald-800 font-medium">
+                    <i class="fa-solid fa-circle-nodes text-emerald-500 text-lg"></i>
+                    <span>คุณกำลังดูข้อมูลแดชบอร์ดวิเคราะห์ที่ส่งต่อมาจากลิงก์แชร์</span>
+                </div>
+                <button id="resetSharedBtn" class="text-xs bg-emerald-600 hover:bg-emerald-700 text-white py-1.5 px-3 rounded-lg font-bold transition-all">
+                    กลับไปดูข้อมูลเดิม
+                </button>
+            </div>
+
+            <!-- ALERTS CONTAINER (DANGER NOTIFICATION ZONE) -->
+            <div id="alerts-zone" class="hidden space-y-3">
+                <div class="bg-rose-50 border border-rose-200 p-4 rounded-2xl danger-alert">
+                    <div class="flex items-start">
+                        <div class="flex-shrink-0 text-rose-600 text-lg sm:text-2xl mt-0.5">
+                            <i class="fa-solid fa-circle-exclamation"></i>
+                        </div>
+                        <div class="ml-3 w-full">
+                            <h3 class="text-xs sm:text-sm font-bold text-rose-800">แจ้งเตือนสถานการณ์วิกฤต (อัตรากำเริบสูงกว่าหรือเท่ากับ &ge; 110 ต่อ 100)</h3>
+                            <div class="mt-1 text-[10px] sm:text-xs text-rose-700">
+                                พบพื้นที่วิกฤตที่มีสถิติเกินค่ามาตรฐานกำหนดรวม <span id="alert-count" class="font-extrabold underline text-sm sm:text-base">0</span> อำเภอ โปรดติดตามอย่างใกล้ชิด:
+                            </div>
+                            <!-- Bad Districts Grid List -->
+                            <div id="bad-districts-grid" class="mt-3 grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-7 gap-2">
+                                <!-- Dynamically added bad districts -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- SINGLE PREMIUM KPI BANNER -->
+            <div class="bg-gradient-to-r from-teal-500 to-indigo-600 p-4 sm:p-5 rounded-2xl shadow-lg text-white flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+                <div class="space-y-1">
+                    <span class="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-teal-100 bg-teal-800/40 py-1 px-3 rounded-full">
+                        อัตราเฉลี่ยความปลอดภัย (ภาพรวมจังหวัด)
+                    </span>
+                    <h3 class="text-lg sm:text-xl font-black mt-1">อัตราส่วนการกำเริบของอาการเฉลี่ย</h3>
+                    <p class="text-xs text-teal-100 opacity-90">ประเมินเปรียบเทียบจากประชากรผู้ป่วยที่ขึ้นทะเบียนโรคกลุ่ม COPD ในระดับจังหวัด</p>
+                </div>
+                <div class="flex items-center space-x-4 bg-white/10 p-3 rounded-xl backdrop-blur-sm border border-white/10 w-full md:w-auto">
+                    <div>
+                        <span class="text-[10px] text-teal-100 block font-semibold uppercase">ดัชนีอัตราต่อ 100</span>
+                        <div class="flex items-baseline space-x-1.5 mt-0.5">
+                            <h2 id="card-avg-rate" class="text-2xl sm:text-3xl font-black tracking-tight">0.00</h2>
+                            <span class="text-xs text-teal-200">ครั้ง/100 คน</span>
+                        </div>
+                    </div>
+                    <div class="w-10 h-10 rounded-lg bg-white/20 flex items-center justify-center text-lg">
+                        <i class="fa-solid fa-chart-line-up"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- MAP CHART & LISTING DUAL GRID SECTION -->
+            <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+                <!-- Udon Thani SVG Map Card -->
+                <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-3 flex flex-col h-full min-h-[350px] lg:min-h-[420px]">
+                    <div class="mb-3">
+                        <h3 class="text-sm font-bold text-slate-800">แผนที่สัมผัสวิเคราะห์ภูมิสารสนเทศ (Interactive GIS Map)</h3>
+                        <p class="text-[11px] text-slate-400">คลิกที่พื้นที่อำเภอเพื่อกรองข้อมูล, สีแดงขอบหนากะพริบระบุพื้นที่อันตราย (&ge; 110)</p>
+                    </div>
+                    
+                    <!-- SVG map with smooth styling -->
+                    <div class="flex-grow flex items-center justify-center bg-slate-50 rounded-xl p-2 sm:p-3 border border-slate-100 relative min-h-[250px]">
+                        <svg id="udonThaniMap" viewBox="0 0 600 500" class="w-full h-full max-h-[360px] filter drop-shadow-md">
+                            <!-- Row 1: Extreme North-West to North-East -->
+                            <path id="map-นายูง" d="M 40 40 L 95 20 L 120 50 L 105 100 L 40 85 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('นายูง')" />
+                            <text x="75" y="60" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none text-center">นายูง</text>
+
+                            <path id="map-น้ำโสม" d="M 40 85 L 105 100 L 110 160 L 55 160 L 30 120 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('น้ำโสม')" />
+                            <text x="70" y="125" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">น้ำโสม</text>
+
+                            <path id="map-สร้างคอม" d="M 330 20 L 400 20 L 410 75 L 340 85 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('สร้างคอม')" />
+                            <text x="355" y="50" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">สร้างคอม</text>
+
+                            <!-- Row 2: North/Central North -->
+                            <path id="map-บ้านผือ" d="M 105 100 L 180 80 L 210 145 L 200 200 L 110 160 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('บ้านผือ')" />
+                            <text x="145" y="145" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">บ้านผือ</text>
+
+                            <path id="map-เพ็ญ" d="M 210 80 L 310 70 L 340 140 L 250 150 L 210 145 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('เพ็ญ')" />
+                            <text x="260" y="115" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">เพ็ญ</text>
+
+                            <path id="map-บ้านดุง" d="M 400 20 L 490 40 L 510 120 L 420 140 L 410 75 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('บ้านดุง')" />
+                            <text x="440" y="75" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">บ้านดุง</text>
+
+                            <!-- Row 3: West-to-East Central -->
+                            <path id="map-กุดจับ" d="M 110 160 L 200 200 L 180 260 L 120 250 L 95 200 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('กุดจับ')" />
+                            <text x="140" y="215" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">กุดจับ</text>
+
+                            <path id="map-เมืองอุดรธานี" d="M 200 200 L 290 190 L 320 250 L 290 290 L 210 270 L 180 260 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('เมืองอุดรธานี')" />
+                            <text x="225" y="240" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">เมืองอุดรธานี</text>
+
+                            <path id="map-พิบูลย์รักษ์" d="M 310 120 L 390 110 L 400 170 L 340 170 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('พิบูลย์รักษ์')" />
+                            <text x="330" y="145" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">พิบูลย์รักษ์</text>
+
+                            <path id="map-ทุ่งฝน" d="M 420 140 L 485 140 L 490 200 L 420 200 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('ทุ่งฝน')" />
+                            <text x="440" y="170" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">ทุ่งฝน</text>
+
+                            <path id="map-หนองหาน" d="M 320 190 L 420 180 L 460 250 L 350 260 L 320 250 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('หนองหาน')" />
+                            <text x="360" y="225" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">หนองหาน</text>
+
+                            <!-- Row 4: South-West / South-East -->
+                            <path id="map-หนองวัวซอ" d="M 120 250 L 180 260 L 170 330 L 100 320 L 95 280 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('หนองวัวซอ')" />
+                            <text x="120" y="295" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">หนองวัวซอ</text>
+
+                            <path id="map-หนองแสง" d="M 180 260 L 240 280 L 230 350 L 170 330 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('หนองแสง')" />
+                            <text x="190" y="315" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">หนองแสง</text>
+
+                            <path id="map-ประจักษ์ศิลปาคม" d="M 290 250 L 350 250 L 340 300 L 290 290 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('ประจักษ์ศิลปาคม')" />
+                            <text x="292" y="275" class="fill-slate-700 font-extrabold text-[7.5px] pointer-events-none">ประจักษ์ฯ</text>
+
+                            <path id="map-กู่แก้ว" d="M 390 250 L 450 240 L 450 290 L 380 290 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('กู่แก้ว')" />
+                            <text x="405" y="270" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">กู่แก้ว</text>
+
+                            <path id="map-ไชยวาน" d="M 450 220 L 530 220 L 520 290 L 450 290 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('ไชยวาน')" />
+                            <text x="475" y="255" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">ไชยวาน</text>
+
+                            <!-- Row 5: Deep South & East-most -->
+                            <path id="map-กุมภวาปี" d="M 240 280 L 340 290 L 330 380 L 230 350 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('กุมภวาปี')" />
+                            <text x="265" y="330" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">กุมภวาปี</text>
+
+                            <path id="map-โนนสะอาด" d="M 230 350 L 330 380 L 310 450 L 240 440 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('โนนสะอาด')" />
+                            <text x="260" y="405" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">โนนสะอาด</text>
+
+                            <path id="map-ศรีธาตุ" d="M 340 290 L 430 290 L 410 390 L 330 380 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('ศรีธาตุ')" />
+                            <text x="365" y="340" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">ศรีธาตุ</text>
+
+                            <path id="map-วังสามหมอ" d="M 430 290 L 540 290 L 520 400 L 410 390 Z" class="transition-all duration-300 stroke-white stroke-2 cursor-pointer hover:opacity-80" onclick="selectDistrict('วังสามหมอ')" />
+                            <text x="455" y="345" class="fill-slate-700 font-extrabold text-[9px] pointer-events-none">วังสามหมอ</text>
+                        </svg>
+
+                        <!-- SVG Map Legend -->
+                        <div class="absolute bottom-3 right-3 bg-white/95 px-3 py-1.5 rounded-xl border border-slate-100 shadow-sm text-[10px] flex items-center space-x-2">
+                            <span class="text-slate-500 font-bold">เกณฑ์สีวิเคราะห์:</span>
+                            <div class="flex items-center space-x-1">
+                                <span class="w-2.5 h-2.5 bg-sky-200 rounded-sm"></span>
+                                <span class="text-slate-600">ต่ำกว่า 110</span>
+                            </div>
+                            <div class="flex items-center space-x-1">
+                                <span class="w-2.5 h-2.5 bg-indigo-700 rounded-sm"></span>
+                                <span class="text-slate-600">110 ขึ้นไป</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Dynamic Quick Status Side panel -->
+                <div class="bg-white p-4 sm:p-5 rounded-2xl shadow-sm border border-slate-100 lg:col-span-2 flex flex-col justify-between min-h-[350px] lg:min-h-[420px]">
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <div>
+                                <h3 class="text-sm font-bold text-slate-800">สถานะและเปรียบเทียบเชิงวิเคราะห์</h3>
+                                <p class="text-[11px] text-slate-400">สรุปข้อมูลเฉพาะพื้นที่ที่ผ่านการคัดเลือก</p>
+                            </div>
+                            <span id="selected-district-badge" class="bg-teal-50 text-teal-700 border border-teal-200 text-xs px-2.5 py-1 rounded-full font-bold">
+                                อำเภอทั้งหมด
+                            </span>
+                        </div>
+
+                        <!-- Card Stats Stack -->
+                        <div class="space-y-2">
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex justify-between items-center">
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">จำนวนประชากรผู้ป่วยโรค COPD (B)</span>
+                                    <h4 id="quick-patients" class="text-base font-bold text-slate-800 mt-0.5">0</h4>
+                                </div>
+                                <span class="text-teal-600 bg-teal-50 w-7 h-7 rounded-lg flex items-center justify-center text-sm"><i class="fa-solid fa-users"></i></span>
+                            </div>
+                            
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex justify-between items-center">
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">จำนวนครั้งที่มีอาการกำเริบ (A)</span>
+                                    <h4 id="quick-flareups" class="text-base font-bold text-slate-800 mt-0.5">0</h4>
+                                </div>
+                                <span class="text-indigo-600 bg-indigo-50 w-7 h-7 rounded-lg flex items-center justify-center text-sm"><i class="fa-solid fa-user-injured"></i></span>
+                            </div>
+
+                            <div class="bg-slate-50 p-2.5 rounded-xl border border-slate-100 flex justify-between items-center">
+                                <div>
+                                    <span class="text-[10px] font-bold text-slate-400 uppercase">อัตรากำเริบเทียบต่อ 100</span>
+                                    <h4 id="quick-rate" class="text-base font-extrabold text-slate-800 mt-0.5">0.00</h4>
+                                </div>
+                                <span id="quick-rate-icon" class="text-emerald-600 bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center text-sm"><i class="fa-solid fa-check-circle"></i></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Highlight Insight section -->
+                    <div id="district-insight" class="mt-3 p-3 rounded-xl border border-teal-50 bg-teal-50/40 text-teal-800 text-xs space-y-1">
+                        <h4 class="font-bold flex items-center gap-1.5 text-teal-950">
+                            <i class="fa-solid fa-lightbulb"></i>
+                            ข้อเสนอแนะเชิงป้องกัน
+                        </h4>
+                        <p id="insight-text" class="leading-relaxed text-teal-900 font-medium">ภาพรวมทุกอำเภอมีความจำเป็นในการเฝ้าระวังผู้ป่วย COPD โดยเฉพาะกลุ่มที่มีการใช้อุปกรณ์บำบัดรักษาพ่นยาต่อเนื่องภายในที่พักอาศัย</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- COMPACT BAR CHART SECTION (Optimized size - short but clear) -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-col h-[180px] sm:h-[200px]">
+                <div class="flex justify-between items-center mb-1">
+                    <div>
+                        <h3 class="text-xs font-bold text-slate-800">แผนภูมิเปรียบเทียบผู้ป่วย (B) และจำนวนครั้งอาการกำเริบ (A)</h3>
+                        <p class="text-[10px] text-slate-400">ขนาดปรับให้พอดี ไม่กินเนื้อที่เมื่อดาวน์โหลด PDF</p>
+                    </div>
+                </div>
+                <div class="flex-grow relative h-[110px] sm:h-[130px]">
+                    <canvas id="barChart"></canvas>
+                </div>
+            </div>
+
+            <!-- DATA TABLE SECTION -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-slate-50/50">
+                    <div>
+                        <h3 class="text-sm font-bold text-slate-800">ตารางวิเคราะห์ความเสี่ยงรายอำเภอ</h3>
+                        <p class="text-[11px] text-slate-400">ระบุแถบสีแดงอัตโนมัติหากพบค่าอัตราการกำเริบผิดปกติ</p>
+                    </div>
+                    
+                    <!-- Table Search -->
+                    <div class="relative w-full sm:w-64">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                            <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                        </span>
+                        <input type="text" id="tableSearch" onkeyup="searchTable()" placeholder="ค้นหาชื่ออำเภอ..." class="w-full text-xs bg-white text-slate-800 border border-slate-200 rounded-lg pl-9 py-2 pr-4 focus:outline-none focus:ring-1 focus:ring-teal-500">
+                    </div>
+                </div>
+
+                <!-- Table Content Wrapper -->
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse min-w-[600px]">
+                        <thead>
+                            <tr class="bg-slate-100 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+                                <th class="py-2.5 px-6">ชื่ออำเภอ</th>
+                                <th class="py-2.5 px-6 text-right">จำนวนผู้ป่วย (คน) [B]</th>
+                                <th class="py-2.5 px-6 text-right">อาการกำเริบ รพ. (ครั้ง) [A]</th>
+                                <th class="py-2.5 px-6 text-right">อัตราการกำเริบต่อ 100</th>
+                                <th class="py-2.5 px-6 text-center">ระดับสถานการณ์</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-slate-100 text-xs">
+                            <!-- Rows generated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- MOBILE DEVELOPER FOOTER DISPLAY -->
+            <div class="bg-slate-900 text-slate-400 rounded-2xl p-4 border border-slate-800 text-xs flex flex-col sm:flex-row justify-between items-center gap-2 lg:hidden">
+                <div class="flex items-center space-x-2">
+                    <span class="flex h-2.5 w-2.5 rounded-full bg-emerald-500 dev-indicator"></span>
+                    <span class="font-bold text-slate-300">V.1 - อัปเดต 1 ก.ค. 69</span>
+                </div>
+                <div class="text-center sm:text-right">
+                    <p class="text-[11px] text-slate-500">พัฒนาโดย <span class="font-semibold text-teal-400">นางสาววสนันทน์ สุวรรณปัญจศีล</span></p>
+                </div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- SHARE DIALOG/MODAL -->
+    <div id="shareModal" class="fixed inset-0 bg-slate-950/60 z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+            <div class="p-6 border-b border-slate-100 flex justify-between items-center">
+                <h3 class="text-sm font-bold text-slate-800 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-nodes text-teal-500"></i>
+                    แชร์ลิงก์ข้อมูลวิเคราะห์สำเร็จแล้วค่ะ
+                </h3>
+                <button onclick="closeShareModal()" class="text-slate-400 hover:text-slate-600 transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-xs text-slate-500 leading-relaxed font-semibold text-rose-600">
+                    <i class="fa-solid fa-triangle-exclamation mr-1 animate-bounce"></i>
+                    คำเตือนเรื่องการเปิดใช้งานลิงก์:
+                </p>
+                <p class="text-xs text-slate-500 leading-relaxed">
+                    เนื่องจากตอนนี้คุณแม่เปิดไฟล์แบบส่วนตัวในเครื่องคอมพิวเตอร์ (<span class="font-mono text-[11px] bg-slate-100 p-1 rounded text-slate-700">file:///C:/...</span>) 
+                    หากนำลิงก์แชร์ไปส่งต่อโดยตรง เพื่อนร่วมงานจะยังเข้าไม่ได้จนกว่าคุณแม่จะอัปโหลดตัวไฟล์นี้ขึ้นสู่ระบบอินเทอร์เน็ตสาธารณะ (เช่น อัปโหลดขึ้นโฮสติ้ง สสจ. หรือ GitHub) ก่อนนะคะ
+                </p>
+                <div class="border-t border-slate-100 pt-3">
+                    <p class="text-xs text-slate-600 font-bold mb-1">ลิงก์แชร์ข้อมูลชั่วคราวสำหรับเครื่องนี้:</p>
+                    <div class="relative">
+                        <input type="text" id="shareLinkUrl" readonly class="w-full text-xs bg-slate-50 border border-slate-200 rounded-lg pl-3 pr-20 py-2.5 font-mono focus:outline-none">
+                        <button onclick="copyShareLink()" class="absolute right-1 top-1 bottom-1 bg-teal-600 hover:bg-teal-700 text-white text-[10px] font-bold px-3.5 rounded-md transition-all">
+                            คัดลอกลิงก์
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="closeShareModal()" class="bg-slate-800 hover:bg-slate-700 text-white text-[10px] font-bold py-2 px-4 rounded-lg transition-colors">
+                    รับทราบ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- UI TOAST SYSTEM -->
+    <div id="toast" class="fixed bottom-4 right-4 z-50 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-800 text-xs hidden flex items-center space-x-2 transition-all">
+        <span id="toast-icon" class="text-teal-400"></span>
+        <span id="toast-message" class="font-medium"></span>
+    </div>
+
+    <!-- FIREBASE AND SCRIPT LOADER (MANDATORY MODULE SCRIPTS) -->
+    <script type="module">
+        // Import Firebase for robust, server-side dynamic short sharing
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, getDoc, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global state and firebase configurations
+        let db = null;
+        let auth = null;
+        let appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        let currentUser = null;
+
+        // SAFE Firebase Initialization block
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+            }
+        } catch (e) {
+            console.error("Firebase initializing failed, running in robust offline mode:", e);
+        }
+
+        // Standard high-quality dataset of COPD Udon Thani (Default)
+        const defaultDataset = [
+            { "อำเภอ": "เมืองอุดรธานี", "ผู้ป่วย": 1364, "อาการกำเริบ": 514, "อัตรา": 37.68 },
+            { "อำเภอ": "กุดจับ", "ผู้ป่วย": 407, "อาการกำเริบ": 321, "อัตรา": 78.87 },
+            { "อำเภอ": "หนองวัวซอ", "ผู้ป่วย": 257, "อาการกำเริบ": 183, "อัตรา": 71.21 },
+            { "อำเภอ": "กุมภวาปี", "ผู้ป่วย": 617, "อาการกำเริบ": 888, "อัตรา": 143.92 },
+            { "อำเภอ": "โนนสะอาด", "ผู้ป่วย": 48, "อาการกำเริบ": 86, "อัตรา": 179.17 },
+            { "อำเภอ": "หนองหาน", "ผู้ป่วย": 319, "อาการกำเริบ": 510, "อัตรา": 159.87 },
+            { "อำเภอ": "ทุ่งฝน", "ผู้ป่วย": 111, "อาการกำเริบ": 105, "อัตรา": 94.59 },
+            { "อำเภอ": "ไชยวาน", "ผู้ป่วย": 117, "อาการกำเริบ": 169, "อัตรา": 144.44 },
+            { "อำเภอ": "ศรีธาตุ", "ผู้ป่วย": 224, "อาการกำเริบ": 329, "อัตรา": 146.88 },
+            { "อำเภอ": "วังสามหมอ", "ผู้ป่วย": 226, "อาการกำเริบ": 224, "อัตรา": 99.12 },
+            { "อำเภอ": "บ้านดุง", "ผู้ป่วย": 580, "อาการกำเริบ": 425, "อัตรา": 73.28 },
+            { "อำเภอ": "บ้านผือ", "ผู้ป่วย": 589, "อาการกำเริบ": 1534, "อัตรา": 260.44 },
+            { "อำเภอ": "น้ำโสม", "ผู้ป่วย": 168, "อาการกำเริบ": 254, "อัตรา": 151.19 },
+            { "อำเภอ": "เพ็ญ", "ผู้ป่วย": 396, "อาการกำเริบ": 464, "อัตรา": 117.17 },
+            { "อำเภอ": "สร้างคอม", "ผู้ป่วย": 111, "อาการกำเริบ": 119, "อัตรา": 107.21 },
+            { "อำเภอ": "หนองแสง", "ผู้ป่วย": 134, "อาการกำเริบ": 236, "อัตรา": 176.12 },
+            { "อำเภอ": "นายูง", "ผู้ป่วย": 80, "อาการกำเริบ": 175, "อัตรา": 218.75 },
+            { "อำเภอ": "พิบูลย์รักษ์", "ผู้ป่วย": 141, "อาการกำเริบ": 193, "อัตรา": 136.88 },
+            { "อำเภอ": "กู่แก้ว", "ผู้ป่วย": 120, "อาการกำเริบ": 208, "อัตรา": 173.33 },
+            { "อำเภอ": "ประจักษ์ศิลปาคม", "ผู้ป่วย": 123, "อาการกำเริบ": 150, "อัตรา": 121.95 }
+        ];
+
+        let copdData = [...defaultDataset];
+        let activeData = [...copdData];
+        let barChartInstance = null;
+
+        // Firebase Auth Init (RULE 3)
+        const initAuth = async () => {
+            if (!auth) return;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (e) {
+                console.error("Auth failed:", e);
+            }
+        };
+
+        initAuth();
+        if (auth) {
+            onAuthStateChanged(auth, (user) => {
+                currentUser = user;
+                if (user) {
+                    detectSharedData();
+                }
+            });
+        }
+
+        // Initialize Web App on load
+        window.addEventListener('load', () => {
+            initApp();
+            
+            // Programmatically detect hash if Firestore is bypassed
+            detectLocalHashData();
+
+            // PROGRAMMATIC event listener for Excel upload to prevent HTML race conditions
+            const uploader = document.getElementById('excelFileInput');
+            if (uploader) {
+                uploader.addEventListener('change', handleExcelUpload);
+            }
+        });
+
+        function initApp() {
+            populateDropdown();
+            renderStatsAndAlerts();
+            renderTable(activeData);
+            renderCharts(activeData);
+            updateSideMapColors();
+        }
+
+        // Populating the select filter
+        function populateDropdown() {
+            const dropdown = document.getElementById('districtFilter');
+            dropdown.innerHTML = '<option value="all">-- อำเภอทั้งหมด --</option>';
+            
+            const uniqueDistricts = [...new Set(copdData.map(item => item["อำเภอ"]))].sort();
+            uniqueDistricts.forEach(district => {
+                const opt = document.createElement('option');
+                opt.value = district;
+                opt.textContent = district;
+                dropdown.appendChild(opt);
+            });
+        }
+
+        // Render Stats and Danger Alert List
+        function renderStatsAndAlerts() {
+            const totalPatients = activeData.reduce((acc, curr) => acc + curr["ผู้ป่วย"], 0);
+            const totalFlareups = activeData.reduce((acc, curr) => acc + curr["อาการกำเริบ"], 0);
+            const avgRate = totalPatients > 0 ? ((totalFlareups / totalPatients) * 100) : 0;
+
+            document.getElementById('card-avg-rate').textContent = avgRate.toFixed(2);
+
+            const badDistricts = activeData.filter(item => item["อัตรา"] >= 110 && item["อำเภอ"] !== 'รวม');
+            const alertZone = document.getElementById('alerts-zone');
+            const alertGrid = document.getElementById('bad-districts-grid');
+            const alertCount = document.getElementById('alert-count');
+
+            if (badDistricts.length > 0) {
+                alertZone.classList.remove('hidden');
+                alertCount.textContent = badDistricts.length;
+                alertGrid.innerHTML = '';
+
+                badDistricts.forEach(item => {
+                    const el = document.createElement('div');
+                    el.className = 'bg-rose-100 hover:bg-rose-200 text-rose-800 border border-rose-300 rounded-lg p-2 text-center flex flex-col justify-between cursor-pointer transition-all shadow-sm';
+                    el.onclick = () => selectDistrict(item["อำเภอ"]);
+                    el.innerHTML = `
+                        <span class="font-bold text-[10px] truncate">${item["อำเภอ"]}</span>
+                        <span class="text-xs font-extrabold text-rose-600 mt-0.5">${item["อัตรา"].toFixed(2)}</span>
+                    `;
+                    alertGrid.appendChild(el);
+                });
+            } else {
+                alertZone.classList.add('hidden');
+            }
+
+            const filterVal = document.getElementById('districtFilter').value;
+            const badge = document.getElementById('selected-district-badge');
+            const quickPatients = document.getElementById('quick-patients');
+            const quickFlareups = document.getElementById('quick-flareups');
+            const quickRate = document.getElementById('quick-rate');
+            const quickRateIcon = document.getElementById('quick-rate-icon');
+            const insightText = document.getElementById('insight-text');
+
+            if (filterVal === 'all') {
+                badge.textContent = 'อำเภอทั้งหมด';
+                quickPatients.textContent = totalPatients.toLocaleString();
+                quickFlareups.textContent = totalFlareups.toLocaleString();
+                quickRate.textContent = avgRate.toFixed(2);
+                
+                quickRateIcon.className = avgRate >= 110 ? "text-rose-600 bg-rose-50 w-7 h-7 rounded-lg flex items-center justify-center text-sm danger-alert" : "text-emerald-600 bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center text-sm";
+                quickRateIcon.innerHTML = avgRate >= 110 ? `<i class="fa-solid fa-triangle-exclamation"></i>` : `<i class="fa-solid fa-circle-check"></i>`;
+                
+                insightText.textContent = "สถิติอัตราภาพรวมทั้งจังหวัดค่อนข้างวิกฤตเฉลี่ยเกินเกณฑ์ 110 แนะนำให้ยกระดับสาธารณสุขอำเภอเพื่อจัดระบบการออกเยี่ยมบ้านแบบเชิงรุก";
+            } else {
+                const singleItem = activeData[0];
+                if (singleItem) {
+                    badge.textContent = singleItem["อำเภอ"];
+                    quickPatients.textContent = singleItem["ผู้ป่วย"].toLocaleString();
+                    quickFlareups.textContent = singleItem["อาการกำเริบ"].toLocaleString();
+                    quickRate.textContent = singleItem["อัตรา"].toFixed(2);
+
+                    const isDanger = singleItem["อัตรา"] >= 110;
+                    quickRateIcon.className = isDanger ? "text-rose-600 bg-rose-50 w-7 h-7 rounded-lg flex items-center justify-center text-sm danger-alert" : "text-emerald-600 bg-emerald-50 w-7 h-7 rounded-lg flex items-center justify-center text-sm";
+                    quickRateIcon.innerHTML = isDanger ? `<i class="fa-solid fa-triangle-exclamation"></i>` : `<i class="fa-solid fa-circle-check"></i>`;
+
+                    if (isDanger) {
+                        insightText.textContent = `ระวัง! อำเภอ${singleItem["อำเภอ"]} มีอัตรากำเริบที่ ${singleItem["อัตรา"].toFixed(2)} ครั้ง สูงเกินเกณฑ์ระดับวิกฤต ควรส่งทีมเยี่ยมบ้านแบบทันท่วงที`;
+                    } else {
+                        insightText.textContent = `อำเภอ${singleItem["อำเภอ"]} อัตรากำเริบอยู่ในระดับปลอดภัยดีเยี่ยม การประเมินสุขวิทยาและการออกกำลังกายปอดเป็นเกณฑ์ที่พึงปฏิบัติอย่างสม่ำเสมอ`;
+                    }
+                }
+            }
+        }
+
+        // Render Table dynamically
+        function renderTable(data) {
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = '';
+
+            if (data.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-slate-400">
+                            <i class="fa-solid fa-folder-open text-3xl mb-2 block"></i> ไม่พบข้อมูลอำเภอที่ต้องการค้นหา
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            data.forEach(item => {
+                if (item["อำเภอ"] === 'รวม' || item["อำเภอ"] === 'ยอดรวม') return;
+                
+                const isBad = item["อัตรา"] >= 110;
+                const tr = document.createElement('tr');
+                tr.className = `hover:bg-slate-50 transition-colors ${isBad ? 'bg-rose-50/40 hover:bg-rose-50' : ''}`;
+                tr.innerHTML = `
+                    <td class="py-2 px-6 font-semibold text-slate-700">${item["อำเภอ"]}</td>
+                    <td class="py-2 px-6 text-right font-medium text-slate-600">${item["ผู้ป่วย"].toLocaleString()}</td>
+                    <td class="py-2 px-6 text-right font-medium text-slate-600">${item["อาการกำเริบ"].toLocaleString()}</td>
+                    <td class="py-2 px-6 text-right font-extrabold ${isBad ? 'text-rose-600 text-sm' : 'text-slate-800'}">
+                        ${item["อัตรา"].toFixed(2)}
+                    </td>
+                    <td class="py-2 px-6 text-center">
+                        ${isBad ? 
+                            `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-bold bg-rose-100 text-rose-700 border border-rose-200">
+                                <span class="w-1.2 h-1.2 rounded-full bg-rose-500 danger-alert"></span>
+                                อัตราสูงเกินเกณฑ์ (&ge;110)
+                            </span>` : 
+                            `<span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[9px] font-semibold bg-emerald-100 text-emerald-700 border border-emerald-200">
+                                <span class="w-1.2 h-1.2 rounded-full bg-emerald-500"></span>
+                                เฝ้าระวังปกติ
+                            </span>`
+                        }
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // Render Bar Chart (Slightly more compact for perfect screen-to-page fitting)
+        function renderCharts(data) {
+            const chartData = data.filter(item => item["อำเภอ"] !== 'รวม' && item["อำเภอ"] !== 'ยอดรวม');
+            const labels = chartData.map(item => item["อำเภอ"]);
+            const patients = chartData.map(item => item["ผู้ป่วย"]);
+            const flareups = chartData.map(item => item["อาการกำเริบ"]);
+
+            if (barChartInstance) barChartInstance.destroy();
+            const ctxBar = document.getElementById('barChart').getContext('2d');
+            
+            barChartInstance = new Chart(ctxBar, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [
+                        {
+                            label: 'จำนวนผู้ป่วย (คน) [B]',
+                            data: patients,
+                            backgroundColor: 'rgba(13, 148, 136, 0.85)',
+                            borderColor: '#0f766e',
+                            borderWidth: 1,
+                            borderRadius: 3,
+                            maxBarThickness: 12
+                        },
+                        {
+                            label: 'อาการกำเริบ รพ. (ครั้ง) [A]',
+                            data: flareups,
+                            backgroundColor: 'rgba(99, 102, 241, 0.85)',
+                            borderColor: '#4f46e5',
+                            borderWidth: 1,
+                            borderRadius: 3,
+                            maxBarThickness: 12
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: { font: { family: 'Sarabun', size: 8.5 } }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Sarabun', size: 8.5 }, maxRotation: 35, minRotation: 35 }
+                        }
+                    },
+                    plugins: {
+                        legend: { position: 'top', labels: { boxWidth: 10, font: { family: 'Sarabun', size: 8.5 } } }
+                    }
+                }
+            });
+        }
+
+        // Synchronize GIS Map district colors dynamically
+        function updateSideMapColors() {
+            copdData.forEach(item => {
+                const pathEl = document.getElementById(`map-${item["อำเภอ"]}`);
+                if (pathEl) {
+                    const isDanger = item["อัตรา"] >= 110;
+                    if (isDanger) {
+                        pathEl.setAttribute('fill', '#4338ca');
+                        pathEl.style.stroke = '#ef4444';
+                        pathEl.style.strokeWidth = '3px';
+                        pathEl.classList.add('danger-alert');
+                    } else {
+                        pathEl.setAttribute('fill', '#bae6fd');
+                        pathEl.style.stroke = '#ffffff';
+                        pathEl.style.strokeWidth = '2px';
+                        pathEl.classList.remove('danger-alert');
+                    }
+                }
+            });
+        }
+
+        // Filter trigger
+        function filterData() {
+            const val = document.getElementById('districtFilter').value;
+            if (val === 'all') {
+                activeData = [...copdData];
+            } else {
+                activeData = copdData.filter(item => item["อำเภอ"] === val);
+            }
+            renderStatsAndAlerts();
+            renderTable(activeData);
+            renderCharts(activeData);
+        }
+
+        // Reset filter
+        function resetFilter() {
+            document.getElementById('districtFilter').value = 'all';
+            document.getElementById('tableSearch').value = '';
+            filterData();
+            showToast('ล้างค่าตัวกรองสำเร็จค่ะ', 'fa-rotate-left');
+        }
+
+        // Search bar
+        function searchTable() {
+            const query = document.getElementById('tableSearch').value.toLowerCase();
+            const baseSet = (document.getElementById('districtFilter').value === 'all') ? copdData : activeData;
+            
+            const filtered = baseSet.filter(item => item["อำเภอ"].toLowerCase().includes(query));
+            renderTable(filtered);
+        }
+
+        // Handle Excel file processing natively (Bound programmatically)
+        function handleExcelUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            showToast('กำลังวิเคราะห์และแปลงตาราง Excel...', 'fa-spinner fa-spin');
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array' });
+                    const firstSheetName = workbook.SheetNames[0];
+                    const worksheet = workbook.Sheets[firstSheetName];
+                    const rawJson = XLSX.utils.sheet_to_json(worksheet, { header: 1 });
+
+                    processRawExcelArray(rawJson);
+                } catch (err) {
+                    console.error(err);
+                    showToast('เกิดข้อผิดพลาดในการโหลดไฟล์ Excel', 'fa-triangle-exclamation', 'error');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+        }
+
+        // Excel raw rows parser - SCANS and finds correct header row automatically!
+        function processRawExcelArray(rows) {
+            if (rows.length === 0) {
+                showToast('ไฟล์ Excel ว่างเปล่าหรือไม่มีข้อมูล', 'fa-triangle-exclamation', 'error');
+                return;
+            }
+
+            // Find the first row that contains typical headers
+            let headerRowIdx = 0;
+            let foundHeader = false;
+
+            for (let i = 0; i < Math.min(rows.length, 12); i++) {
+                const row = rows[i] || [];
+                const rowStr = row.map(cell => String(cell || '').toLowerCase()).join(' ');
+                
+                if (rowStr.includes('อำเภอ') || rowStr.includes('district') || 
+                    (rowStr.includes('ผู้ป่วย') && rowStr.includes('กำเริบ')) ||
+                    (rowStr.includes('b') && rowStr.includes('a'))) {
+                    headerRowIdx = i;
+                    foundHeader = true;
+                    break;
+                }
+            }
+
+            const headerRow = rows[headerRowIdx] || [];
+            const headers = headerRow.map(h => String(h || '').trim().toLowerCase());
+            
+            let dIdx = -1, pIdx = -1, fIdx = -1, rIdx = -1;
+
+            headers.forEach((h, idx) => {
+                if (h.includes('อำเภอ') || h.includes('district')) dIdx = idx;
+                else if (h.includes('ผู้ป่วย') || h.includes('b') || h.includes('patient') || h.includes('คน')) pIdx = idx;
+                else if (h.includes('กำเริบ') || h.includes('a') || h.includes('exacerbation') || h.includes('flare') || h.includes('ครั้ง')) fIdx = idx;
+                else if (h.includes('อัตรา') || h.includes('rate')) rIdx = idx;
+            });
+
+            if (dIdx === -1) dIdx = 0;
+            if (pIdx === -1) pIdx = 1;
+            if (fIdx === -1) fIdx = 2;
+            if (rIdx === -1) rIdx = 3;
+
+            const tempArray = [];
+
+            for (let i = 1; i < rows.length; i++) {
+                const cols = rows[i];
+                if (!cols || cols.length === 0) continue;
+
+                const district = String(cols[dIdx] || '').trim();
+                
+                if (!district || district === 'รวม' || district === 'ยอดรวม' || 
+                    district.toLowerCase() === 'b' || district.toLowerCase() === 'a' || 
+                    district.includes('ผู้ป่วย') || district.includes('กำเริบ') ||
+                    district === 'อำเภอ' || district.includes('***')) {
+                    continue;
+                }
+
+                const patients = parseFloat(String(cols[pIdx] || '').replace(/,/g, '')) || 0;
+                const flareups = parseFloat(String(cols[fIdx] || '').replace(/,/g, '')) || 0;
+                
+                let rate = 0;
+                if (rIdx !== -1 && cols[rIdx]) {
+                    rate = parseFloat(String(cols[rIdx] || '').replace(/,/g, '')) || 0;
+                } else {
+                    rate = patients > 0 ? ((flareups / patients) * 100) : 0;
+                }
+
+                tempArray.push({
+                    "อำเภอ": district,
+                    "ผู้ป่วย": patients,
+                    "อาการกำเริบ": flareups,
+                    "อัตรา": rate
+                });
+            }
+
+            if (tempArray.length > 0) {
+                copdData = tempArray;
+                activeData = [...copdData];
+                initApp();
+                showToast('นำเข้าข้อมูล Excel รายงานชุดใหม่สำเร็จ!', 'fa-file-excel');
+            } else {
+                showToast('รูปแบบตารางไม่ถูกต้องหรือหาหัวข้อไม่พบ', 'fa-triangle-exclamation', 'error');
+            }
+        }
+
+        // Ultra-High-Ratio Base64 Data Compressor for offline/fallback sharing links (Extremely Short!)
+        function getCompressedHash() {
+            // If data matches defaultDataset, return a simple symbol "d" to keep link ultra-short
+            if (JSON.stringify(copdData) === JSON.stringify(defaultDataset)) {
+                return "d";
+            }
+            // Strip keys and only encode nested array to save 60%+ space
+            const rawArray = copdData.map(item => [
+                item["อำเภอ"],
+                item["ผู้ป่วย"],
+                item["อาการกำเริบ"],
+                Number(item["อัตรา"].toFixed(2))
+            ]);
+            return btoa(encodeURIComponent(JSON.stringify(rawArray)));
+        }
+
+        // Firestore Share (RULE 1 & RULE 3 Compliance) with Hybrid Offline-Failover Mode
+        async function shareDashboard() {
+            showToast('กำลังวิเคราะห์และสร้างลิงก์แชร์แบบพิเศษ...', 'fa-spinner fa-spin');
+            
+            const shortHash = getCompressedHash();
+            const shareId = crypto.randomUUID().substring(0, 8); // nice, short 8-char id
+
+            // If running on local file system (C://...), we generate the offline fallback hash link directly
+            const isLocalFile = window.location.protocol === 'file:';
+            const compressedLocalUrl = `${window.location.origin}${window.location.pathname}#share=${shortHash}`;
+
+            // Try Cloud sharing first ONLY if not local file system
+            if (!isLocalFile && currentUser && db) {
+                try {
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'shares', shareId);
+                    await setDoc(docRef, {
+                        copdData: copdData,
+                        createdAt: new Date().toISOString()
+                    });
+
+                    // Firestore short url
+                    const cloudShareUrl = `${window.location.origin}${window.location.pathname}?share=${shareId}`;
+                    document.getElementById('shareLinkUrl').value = cloudShareUrl;
+                    document.getElementById('shareModal').classList.remove('hidden');
+                    showToast('สร้างลิงก์แชร์ระบบ Cloud สำเร็จแล้วค่ะ!', 'fa-link');
+                    return;
+                } catch (err) {
+                    console.warn("Cloud share writing failed, executing hybrid safe fallback:", err);
+                }
+            }
+
+            // Fallback: If Cloud/Firestore is offline, blocked, fails, or we are on local file system, use compressed Hash Link immediately!
+            // Note: Since we are in file://, window.location.origin might be empty, so we generate a safe portable hash query.
+            const portableHashUrl = isLocalFile ? `COPD.html#share=${shortHash}` : compressedLocalUrl;
+            document.getElementById('shareLinkUrl').value = portableHashUrl;
+            document.getElementById('shareModal').classList.remove('hidden');
+            showToast('แชร์ผ่านลิงก์สำรองอัตโนมัติสำเร็จแล้วค่ะ!', 'fa-circle-check');
+        }
+
+        // Retrieve Firestore shared database (RULE 1 & 3 Compliance)
+        async function detectSharedData() {
+            if (!db) return;
+            const urlParams = new URLSearchParams(window.location.search);
+            const shareId = urlParams.get('share');
+            if (shareId) {
+                try {
+                    showToast('กำลังโหลดข้อมูลวิเคราะห์จาก Cloud...', 'fa-spinner fa-spin');
+                    const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'shares', shareId);
+                    const docSnap = await getDoc(docRef);
+                    if (docSnap.exists()) {
+                        const sharedList = docSnap.data().copdData;
+                        if (Array.isArray(sharedList) && sharedList.length > 0) {
+                            copdData = sharedList;
+                            activeData = [...copdData];
+                            document.getElementById('shared-banner').classList.remove('hidden');
+                            initApp();
+                            showToast('โหลดข้อมูล Cloud สำเร็จแล้วค่ะ!', 'fa-circle-nodes');
+                        }
+                    } else {
+                        showToast('ไม่พบรหัสแชร์นี้ใน Cloud กำลังตรวจสอบข้อมูลสำรอง...', 'fa-triangle-exclamation', 'error');
+                        detectLocalHashData();
+                    }
+                } catch (err) {
+                    console.error("Failed to fetch Firestore shared item, trying local backup:", err);
+                    detectLocalHashData();
+                }
+            }
+        }
+
+        // Parse ultra-compressed Local Hash Share link
+        function detectLocalHashData() {
+            const hash = window.location.hash;
+            let rawState = "";
+            if (hash && hash.startsWith('#share=')) {
+                rawState = hash.substring(7);
+            } else {
+                // Also check search query parameters in case of redirects
+                const urlParams = new URLSearchParams(window.location.search);
+                const queryShare = urlParams.get('share');
+                if (queryShare && queryShare.length > 10) {
+                    rawState = queryShare;
+                }
+            }
+
+            if (rawState) {
+                try {
+                    showToast('กำลังถอดรหัสข้อมูลลิงก์แชร์แบบพกพา...', 'fa-spinner fa-spin');
+                    
+                    if (rawState === "d") {
+                        // Restore default
+                        copdData = [...defaultDataset];
+                    } else {
+                        const decodedJson = decodeURIComponent(atob(rawState));
+                        const parsedArray = JSON.parse(decodedJson);
+                        
+                        if (Array.isArray(parsedArray)) {
+                            // Map simplify format back to dashboard objects
+                            copdData = parsedArray.map(item => ({
+                                "อำเภอ": item[0],
+                                "ผู้ป่วย": item[1],
+                                "อาการกำเริบ": item[2],
+                                "อัตรา": item[3]
+                            }));
+                        }
+                    }
+                    activeData = [...copdData];
+                    document.getElementById('shared-banner').classList.remove('hidden');
+                    initApp();
+                    showToast('ถอดรหัสและแสดงข้อมูลแชร์พกพาเรียบร้อยค่ะ!', 'fa-circle-nodes');
+                } catch (err) {
+                    console.error("Failed to parse local hash shared state:", err);
+                }
+            }
+        }
+
+        // Restore default database
+        function reloadDefaultData() {
+            window.location.search = '';
+            window.location.hash = '';
+            copdData = [...defaultDataset];
+            activeData = [...copdData];
+            document.getElementById('shared-banner').classList.add('hidden');
+            initApp();
+            showToast('กู้คืนชุดข้อมูลมาตรฐานสำเร็จ', 'fa-rotate-left');
+        }
+
+        // Export Entire Dashboard as clean, strictly SINGLE PAGE A3 Landscape PDF Document
+        function downloadPDF() {
+            showToast('กำลังประมวลผลให้พอดี 1 หน้า...', 'fa-spinner fa-spin');
+            const element = document.getElementById('pdf-content');
+            
+            // Inject temporary class to enforce extreme single-page compression styles
+            element.classList.add('pdf-single-page');
+
+            const opt = {
+                margin:       [4, 4, 4, 4],
+                filename:     'COPD_Exacerbation_Dashboard_UdonThani.pdf',
+                image:        { type: 'jpeg', quality: 0.98 },
+                html2canvas:  { scale: 2, useCORS: true, scrollY: 0 },
+                jsPDF:        { unit: 'mm', format: 'a3', orientation: 'landscape' },
+                pagebreak:    { mode: 'avoid' } // strictly avoid page break splits
+            };
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                element.classList.remove('pdf-single-page');
+                showToast('ดาวน์โหลด PDF เป็นแผ่นเดียวสำเร็จเรียบร้อยค่ะ!', 'fa-circle-check');
+            }).catch(err => {
+                console.error(err);
+                element.classList.remove('pdf-single-page');
+                showToast('ล้มเหลวในการจัดพิมพ์ PDF', 'fa-triangle-exclamation', 'error');
+            });
+        }
+
+        // Toast trigger
+        function showToast(message, iconClass = 'fa-circle-check', type = 'success') {
+            const toast = document.getElementById('toast');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+
+            msgEl.textContent = message;
+            iconEl.innerHTML = `<i class="fa-solid ${iconClass}"></i>`;
+
+            if (type === 'error') {
+                toast.classList.remove('bg-slate-900');
+                toast.classList.add('bg-rose-600');
+            } else {
+                toast.classList.remove('bg-rose-600');
+                toast.classList.add('bg-slate-900');
+            }
+
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 4000);
+        }
+
+        // Toggle mobile menu list visibility
+        function toggleMobileSidebar() {
+            const menu = document.getElementById('sidebar-menu-content');
+            const icon = document.getElementById('mobile-toggle-icon');
+            
+            if (menu.classList.contains('hidden')) {
+                menu.classList.remove('hidden');
+                icon.classList.remove('fa-bars');
+                icon.classList.add('fa-xmark');
+            } else {
+                menu.classList.add('hidden');
+                icon.classList.remove('fa-xmark');
+                icon.classList.add('fa-bars');
+            }
+        }
+
+        // Close on select items for phone view
+        function closeMobileSidebarOnSelect() {
+            if (window.innerWidth < 1024) {
+                const menu = document.getElementById('sidebar-menu-content');
+                const icon = document.getElementById('mobile-toggle-icon');
+                menu.classList.add('hidden');
+                icon.classList.remove('fa-xmark');
+                icon.classList.add('fa-bars');
+            }
+        }
+
+        // Binding buttons to dynamic custom JS triggers
+        document.getElementById('shareButton').onclick = shareDashboard;
+        document.getElementById('pdfButton').onclick = downloadPDF;
+        document.getElementById('resetSharedBtn').onclick = reloadDefaultData;
+
+        // Helper selectors bound globally
+        window.selectDistrict = selectDistrict;
+        function selectDistrict(districtName) {
+            const dropdown = document.getElementById('districtFilter');
+            dropdown.value = districtName;
+            filterData();
+            showToast(`ตัวกรองข้อมูล: ${districtName}`, 'fa-filter');
+        }
+
+        window.closeShareModal = function() {
+            document.getElementById('shareModal').classList.add('hidden');
+        };
+
+        window.copyShareLink = function() {
+            const linkInput = document.getElementById('shareLinkUrl');
+            linkInput.select();
+            document.execCommand('copy');
+            showToast('คัดลอกลิงก์ไปยังคลิปบอร์ดแล้วค่ะ!', 'fa-copy');
+        };
+
+        // Binding to global context
+        window.filterData = filterData;
+        window.resetFilter = resetFilter;
+        window.searchTable = searchTable;
+        window.handleExcelUpload = handleExcelUpload;
+        window.downloadPDF = downloadPDF;
+        window.shareDashboard = shareDashboard;
+        window.reloadDefaultData = reloadDefaultData;
+        window.toggleMobileSidebar = toggleMobileSidebar;
+        window.closeMobileSidebarOnSelect = closeMobileSidebarOnSelect;
+    </script>
+</body>
+</html>
